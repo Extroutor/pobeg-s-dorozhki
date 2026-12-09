@@ -1,0 +1,17 @@
+{
+  "name": "Побег с дорожки",
+  "short_name": "Побег",
+  "description": "Кардио-игра для беговой дорожки: открывай шкафчики и выполняй задания.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d8432b",
+  "theme_color": "#d8432b",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d8432b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Побег">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Побег с дорожки</title>
+<meta name="claude:search" content="Игра-таймер для интервального кардио на беговой дорожке. Задаёшь общее время и число шкафчиков, открываешь шкафчик и получаешь задание со скоростью, наклоном и временем: ходьба, горка, бег, ускорение, бонус или штраф к общему времени, джокер. Спортивный стиль: красный тартан стадиона, синие шкафчики раздевалки, крупное табло как на тренажёре.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: бодрая спортивная игра для тренировки
+   IDEA раздевалка у беговой дорожки: шкафчики с сюрпризом и табло тренажёра
+   PICTURE ряд синих шкафчиков, открывающихся с заданием; во время задания — большое цветное табло
+   COLOUR белый / ночь #121316, красный тартан #d8432b, кобальт шкафчиков, цвет у каждого типа задания
+   TYPE Barlow Condensed 800 + Barlow
+   LAYOUT телефон: полоса-стадион с заголовком, липкий счёт, сцена в одну колонку; на ноутбуке та же колонка до 780px */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#15161a;--mut:#5b5e68;--line:#e3e4e8;--panel:#f3f4f7;--room:#e6e9f0;--tar:#d8432b;--cob:#2347d8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121316;--ink:#f2f2f4;--mut:#a3a6b0;--line:#2a2c33;--panel:#1c1e23;--room:#1a1c22}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121316;--ink:#f2f2f4;--mut:#a3a6b0;--line:#2a2c33;--panel:#1c1e23;--room:#1a1c22}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.d{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.02;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+.btn{appearance:none;border:2px solid var(--ink);background:transparent;border-radius:12px;min-height:48px;padding:10px 18px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;cursor:pointer}
+.btn.pri{background:var(--tar);border-color:var(--tar);color:#fff}
+.btn.big{width:100%;min-height:60px;font-size:26px}
+.btn.warn{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cob);outline-offset:3px}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+(function(){function show(m){try{var s=document.getElementById('err');if(!s){s=document.createElement('pre');s.id='err';s.style.cssText='white-space:pre-wrap;margin:16px;padding:12px;border:2px solid #d8432b;border-radius:10px;font:14px/1.4 monospace;background:#fff;color:#15161a';(document.body||document.documentElement).appendChild(s)}s.textContent+='Ошибка: '+m+'\n'}catch(x){}}
+window.addEventListener('error',function(e){show((e.message||'неизвестная')+' (строка '+(e.lineno||'?')+')')});
+window.addEventListener('unhandledrejection',function(e){show(String(e.reason))});})();
+</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--tar);color:#fff;padding-top:env(safe-area-inset-top)}
+.hd{padding-top:22px;padding-bottom:16px}
+.hd h1{margin:0;font-size:clamp(42px,11vw,60px)}
+.hd p{margin:6px 0 0;max-width:46ch;opacity:.92}
+.lanes{height:46px;background:linear-gradient(90deg,transparent calc(100% - 64px),rgba(255,255,255,.95) calc(100% - 64px) calc(100% - 58px),transparent calc(100% - 58px)),repeating-linear-gradient(180deg,#c43a23 0 13px,rgba(255,255,255,.9) 13px 15px);border-top:2px solid rgba(255,255,255,.9)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.7fr);gap:12px;padding-top:10px;padding-bottom:8px;align-items:end}
+.bar span{display:block;font-size:13px;color:var(--mut)}
+.bar b{display:block;font-size:34px;white-space:nowrap}
+.bar b small{font-size:18px;font-weight:700;margin-left:3px}
+.fill{height:5px;background:var(--line)}
+.fill div{height:100%;width:0;background:var(--tar);transition:width .3s linear}
+</style>
+<header class="top">
+  <div class="wrap hd">
+    <h1 class="d">Побег с дорожки</h1>
+    <p>Кардио-игра для беговой дорожки. Открывай шкафчики, выполняй задания и добеги общий таймер до нуля.</p>
+  </div>
+  <div class="lanes" aria-hidden="true"></div>
+</header>
+<div class="bar" id="bar" hidden>
+  <div class="wrap">
+    <div><span>До побега</span><b class="d" id="b-left">30:00</b></div>
+    <div><span>Пройдено</span><b class="d"><span id="b-dist" style="display:inline;font-size:inherit;color:inherit">0,00</span><small>км</small></b></div>
+    <div><span>Раунд</span><b class="d" id="b-round">0</b></div>
+  </div>
+  <div class="fill"><div id="b-fill"></div></div>
+</div>
+
+<style>
+#stage{padding-top:20px;padding-bottom:12px;min-height:60vh}
+.sh h2{margin:0;font-size:clamp(34px,8vw,44px)}
+.sh p{margin:4px 0 0;color:var(--mut)}
+.setup{display:grid;gap:22px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lab{font-weight:600;margin-bottom:8px}
+.step{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px}
+.step output{flex:1;text-align:center;font-size:clamp(30px,8vw,40px);white-space:nowrap}
+.sq{width:48px;height:48px;flex:none;border:0;border-radius:10px;background:var(--bg);font-size:28px;font-weight:700;cursor:pointer}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:5px;gap:5px}
+.seg button{border:0;background:none;min-height:46px;border-radius:10px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--tar);color:#fff}
+.hint{margin:8px 0 0;color:var(--mut);font-size:15px}
+.sp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.in{display:grid;gap:4px;background:var(--panel);border-radius:14px;padding:10px 12px}
+.in>span{font-size:14px;color:var(--mut)}
+.iw{display:flex;align-items:baseline;gap:6px}
+.iw input{width:100%;font:800 28px "Barlow Condensed",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.iw i{font-style:normal;color:var(--mut);white-space:nowrap}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:16px;cursor:pointer}
+.chk input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--tar)}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.legend li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.3}
+.legend li i{flex:none;width:14px;height:14px;border-radius:4px;margin-top:2px}
+.legend b{display:block}
+.legend span{color:var(--mut)}
+@media (max-width:400px){.legend{grid-template-columns:1fr}}
+</style>
+
+<style>
+.lockers{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:10px;margin-top:14px;padding:14px 12px;background:var(--room);border-radius:16px;justify-items:center}
+.lk-col{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.lk{position:relative;display:block;width:100%;max-width:140px;aspect-ratio:3/5;padding:0;border:0;background:none;cursor:pointer;perspective:700px}
+.lk svg{display:block;width:100%;height:100%}
+.leaf{position:absolute;inset:0;transform-origin:0 50%;transition:transform .8s cubic-bezier(.3,.7,.2,1);filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.lk:not(:disabled):active .leaf{transform:scale(.96)}
+.lk.open .leaf{transform:rotateY(-108deg)}
+.lk:disabled{cursor:default}
+.lk.dim{opacity:.4;transition:opacity .5s}
+.in-c{position:absolute;inset:2%;border-radius:7px;background:var(--cc);color:var(--ct);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px;gap:6px}
+.in-c b{font:700 clamp(15px,4vw,20px)/1.05 "Barlow Condensed",sans-serif}
+.in-c span{font:800 clamp(20px,5.5vw,28px)/1 "Barlow Condensed",sans-serif}
+.peek{font-size:13px;line-height:1.2;color:var(--mut);text-align:center;animation:up .4s .7s both}
+.card{margin-top:18px;border-radius:18px;overflow:hidden;background:var(--panel);animation:up .4s .5s both}
+.ch{background:var(--cc);color:var(--ct);padding:14px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.ch .d{font-size:34px}
+.ch .mod{font-size:22px}
+.ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+.ro div{background:var(--panel);padding:12px 12px 10px;display:grid}
+.ro span,.ro i{font-size:14px;color:var(--mut);font-style:normal}
+.ro b{font-size:clamp(40px,12vw,58px)}
+.card .tip{margin:12px 16px}
+.card .btn{display:block;margin:0 16px 16px;width:calc(100% - 32px)}
+.jk{display:grid;gap:8px;margin:0 16px 14px}
+.jo{display:grid;text-align:left;gap:2px;border:2px solid var(--line);border-left:10px solid var(--cc);border-radius:12px;background:var(--bg);padding:10px 12px;cursor:pointer}
+.jo b{font:700 22px "Barlow Condensed",sans-serif}
+.jo span{color:var(--mut)}
+.jo.on{border-color:var(--ink);border-left-color:var(--cc)}
+.card>p{margin:12px 16px}
+</style>
+
+<style>
+.con{margin-top:4px;border-radius:22px;background:var(--cc);color:var(--ct);padding:16px 18px 18px;animation:up .3s both}
+.con-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline}
+.con-top .d{font-size:30px}
+.con-top span:last-child{opacity:.85}
+.con-time{font-size:clamp(96px,30vw,168px);text-align:center;line-height:1;margin:12px 0 10px}
+.con.paused .con-time{opacity:.4}
+.prog{height:10px;border-radius:5px;background:rgba(0,0,0,.2)}
+.prog div{height:100%;width:0;border-radius:5px;background:currentColor;transition:width .25s linear}
+.con-ro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.con-ro div{background:rgba(0,0,0,.16);border-radius:14px;padding:10px 14px;display:grid}
+.con-ro span,.con-ro i{font-size:15px;opacity:.88;font-style:normal}
+.con-ro b{font-size:clamp(52px,15vw,76px)}
+.tip2{margin:14px 2px;color:var(--mut)}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.done{display:grid;gap:14px;animation:up .4s both}
+.done svg{width:min(240px,62vw);height:auto}
+.done h2{margin:0;font-size:clamp(44px,11vw,64px)}
+.done p{margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+.stats div{background:var(--panel);border-radius:14px;padding:10px 14px}
+.stats span{display:block;font-size:14px;color:var(--mut)}
+.stats b{font-size:32px;white-space:nowrap}
+.stats div.hero{background:var(--tar);color:#fff;grid-column:1/-1}
+.stats div.hero span{color:#fff;opacity:.9}
+.stats div.hero b{font-size:clamp(56px,16vw,84px)}
+.rec{font-weight:600}
+#foot{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+#foot details{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+#foot summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+#log{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-height:320px;overflow-y:auto}
+#log li{font-size:15px;padding:6px 10px;border-left:4px solid var(--c,var(--line));background:var(--panel);border-radius:0 8px 8px 0}
+#log time{color:var(--mut);margin-right:8px;font-variant-numeric:tabular-nums}
+.reset{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.reset .btn{font-size:17px;min-height:44px;padding:6px 14px}
+</style>
+<main class="wrap" id="stage" aria-live="polite"><p class="hint">Загрузка игры…</p></main>
+<div class="wrap" id="foot"></div>
+
+<script>
+{
+const KEY='pobeg-s-dorozhki-v1',BEST=KEY+'-best';
+const T={
+ walk:{n:'Спокойная ходьба',c:'#0f8f9a',tip:'Восстанавливай дыхание, плечи расслаблены.',s:'отдых в движении'},
+ fast:{n:'Быстрая ходьба',c:'#2b6fe0',tip:'Шаг шире, руки работают активно.',s:'бодрый шаг'},
+ hill:{n:'Горка',c:'#b0620f',tip:'Старайся не держаться за поручни: так нагрузка честнее.',s:'ходьба с наклоном'},
+ run:{n:'Бег',c:'#d8432b',tip:'Темп, в котором можно сказать короткую фразу.',s:'бег в своём темпе'},
+ sprint:{n:'Ускорение',c:'#ffc21a',dk:1,tip:'Прибавляй скорость кнопкой плавно. Если тяжело, сбавь на 0,5.',s:'15–60 сек быстрее обычного'},
+ bonus:{n:'Минус время',c:'#14934a',tip:'Награда: общий таймер уже уменьшился. А пока отдышись.',s:'общее время уменьшается'},
+ penalty:{n:'Плюс время',c:'#4c4f5a',tip:'Штраф к общему времени, зато задание короткое.',s:'общее время увеличивается'},
+ joker:{n:'Джокер',c:'#b8226f',tip:'Задание выбрано тобой.',s:'выбираешь задание сама'},
+ warm:{n:'Разминка',c:'#0f8f9a',tip:'Спокойно разогрейся. Последнюю минуту можно прибавить 0,3 км/ч.'},
+ cool:{n:'Заминка',c:'#0f8f9a',tip:'Сбавляй темп, дыхание успокаивается. После можно растянуть икры и бёдра.'}
+};
+const W={easy:{walk:3,fast:3,hill:2,run:2,sprint:.5,bonus:1.2,penalty:.7,joker:.8},mid:{walk:2,fast:2,hill:2.5,run:2.5,sprint:1.2,bonus:1,penalty:1,joker:.8},hot:{walk:1,fast:1.5,hill:2.5,run:3,sprint:2,bonus:.8,penalty:1.3,joker:.6}};
+const LV={easy:'Лёгкий',mid:'Средний',hot:'Жаркий'};
+const LVH={easy:'Больше ходьбы, ускорения редко и короткие.',mid:'Поровну ходьбы, горок и бега, иногда ускорения.',hot:'Больше бега и ускорений, отрезки длиннее.'};
+const LIM={walk:[2,8],fast:[3,9],run:[4,16],sprint:[5,20],maxInc:[0,15]};
+const DEF={total:30,doors:6,level:'mid',walk:4.8,fast:5.5,run:6.5,sprint:7.5,maxInc:10,wu:true,voice:true,sound:true};
+const SH=['#2347d8','#1e3fbf','#2a55ea','#1b38a6'];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const r1=x=>Math.round(x*10)/10;
+const f1=x=>r1(x).toFixed(1).replace('.',',');
+const km=x=>x.toFixed(2).replace('.',',');
+const clk=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const pl=(n,f)=>{const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?f[0]:a>=2&&a<=4&&(b<12||b>14)?f[1]:f[2])};
+const dur=s=>{const m=Math.floor(s/60),r=s%60;return (m?m+' мин':'')+(m&&r?' ':'')+(r?r+' сек':'')};
+const durSay=s=>{const m=Math.floor(s/60),r=s%60;return [m?pl(m,['минута','минуты','минут']):'',r?pl(r,['секунда','секунды','секунд']):''].filter(Boolean).join(' ')};
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+
+let S=null,anim=false,rarm=false;
+function fresh(cfg){return{phase:'setup',cfg:Object.assign({},DEF,cfg||{}),budget:0,used:0,mod:0,round:0,doors:[],chosen:null,card:null,jk:null,timer:null,last:null,beep:null,arm:false,best:false,st:{dist:0,climb:0,sprints:0,maxInc:0,bonus:0,pen:0,work:0},log:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function getBest(){try{return +localStorage.getItem(BEST)||0}catch(e){return 0}}
+function setBest(v){try{localStorage.setItem(BEST,String(v))}catch(e){}}
+
+/* ---------- задания ---------- */
+function gen(k){
+  const c=S.cfg,lv=c.level,o={k,sp:c.walk,inc:0,sec:60,mod:0};
+  const incs=a=>{const f=a.filter(x=>x<=c.maxInc);return f.length?f:[c.maxInc]};
+  if(k==='walk'){o.inc=pick([0,1]);o.sec=pick([60,90,120])}
+  else if(k==='fast'){o.sp=c.fast;o.inc=pick(incs([0,1,2]));o.sec=pick([60,90,120,180])}
+  else if(k==='hill'){o.sp=pick([c.walk,c.fast]);o.inc=pick(incs([4,5,6,8,10,12,15]));o.sec=pick([60,90,120,180])}
+  else if(k==='run'){o.sp=c.run+pick([-.3,0,0,.3,.5]);o.inc=pick([0,1]);o.sec=pick(lv==='easy'?[30,45,60]:lv==='hot'?[60,90,120,180]:[45,60,90,120])}
+  else if(k==='sprint'){o.sp=c.sprint;o.sec=pick(lv==='hot'?[30,40,45,60]:lv==='easy'?[15,20,30]:[20,30,40])}
+  else if(k==='bonus'){o.mod=-pick([60,120,180])}
+  else if(k==='penalty'){o.mod=pick([60,120]);o.sp=c.fast;o.inc=pick(incs([2,3,4]))}
+  else if(k==='joker'){o.opts=[gen('fast'),gen('hill'),gen('run')]}
+  o.sp=r1(Math.max(1,o.sp));return o;
+}
+function deal(){
+  const w=W[S.cfg.level],cnt={},out=[];
+  for(let i=0;i<S.cfg.doors;i++){
+    const ks=Object.keys(w).filter(k=>!(k==='sprint'&&(S.last==='sprint'||(cnt.sprint||0)>=2))&&!(k==='joker'&&cnt.joker)&&!((k==='bonus'||k==='penalty')&&(cnt[k]||0)>=2));
+    let r=Math.random()*ks.reduce((a,k)=>a+w[k],0),k=ks[ks.length-1];
+    for(const x of ks){r-=w[x];if(r<=0){k=x;break}}
+    cnt[k]=(cnt[k]||0)+1;
+    out.push({num:1+Math.floor(Math.random()*99),shade:pick(SH),card:gen(k)});
+  }
+  return out;
+}
+
+/* ---------- время ---------- */
+function tLeft(){const t=S.timer;if(!t)return 0;return t.run?Math.max(0,t.end-Date.now()):t.pl}
+function tEl(){const t=S.timer;return t?t.tot-tLeft():0}
+function rem(){return S.budget+S.mod-S.used-(S.timer&&S.timer.k==='task'?tEl():0)}
+
+/* ---------- звук, голос, экран ---------- */
+let AC=null,WL=null;
+function au(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}}
+function beep(f,d,at){if(!S.cfg.sound)return;au();if(!AC)return;try{const t=AC.currentTime+.02+(at||0),o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function beepEnd(){beep(988,.16);beep(988,.16,.24);beep(1319,.5,.48)}
+function say(txt){if(!S.cfg.voice||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang='ru-RU';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function sayCard(c){const sp=String(c.sp).replace('.',' и ');return (c.mod?(c.mod<0?'Бонус! Минус ':'Штраф, плюс ')+durSay(Math.abs(c.mod))+'. Потом ':'')+(c.mod?T[c.mod<0?'walk':'fast'].n.toLowerCase():T[c.k].n)+'. Скорость '+sp+'. Наклон '+c.inc+'. '+durSay(c.sec)+'.'}
+async function wake(){try{if(navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(e){}}
+function sleep(){try{if(WL){WL.release();WL=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.timer)wake()});
+
+/* ---------- ход игры ---------- */
+function log(text,k){S.log.push({t:Date.now(),text,k})}
+function startGame(){
+  S=Object.assign(fresh(S.cfg),{budget:S.cfg.total*60000});
+  log(`Старт: ${S.cfg.total} мин, ${LV[S.cfg.level].toLowerCase()} уровень`);
+  wake();
+  if(S.cfg.wu)startTimer('warm',{k:'walk',sp:r1(Math.max(2,S.cfg.walk-.3)),inc:1,sec:300});
+  else newRound();
+}
+function newRound(){S.round++;S.doors=deal();S.chosen=null;S.card=null;S.jk=null;S.phase='pick'}
+function choose(i){
+  if(S.phase!=='pick')return;
+  S.chosen=i;S.card=S.doors[i].card;S.jk=null;S.phase='reveal';anim=true;
+  render();
+  setTimeout(()=>{if(S.card&&S.card.k!=='joker')say(sayCard(S.card));else say('Джокер! Выбери задание сама.')},700);
+}
+function go(){
+  let c=S.card;
+  if(c.k==='joker'){if(S.jk==null)return;c=Object.assign({},c.opts[S.jk],{joker:1});S.card=c}
+  if(c.mod){S.mod+=c.mod*1000;if(c.mod<0)S.st.bonus+=-c.mod;else S.st.pen+=c.mod;log(c.mod<0?`Бонус: −${dur(-c.mod)} к общему времени`:`Штраф: +${dur(c.mod)} к общему времени`,c.k)}
+  if(rem()<=500){endMain();return}
+  startTimer('task',c);
+}
+function startTimer(k,card){
+  let sec=card.sec;
+  if(k==='task'){const rs=Math.ceil(rem()/1000);sec=Math.max(Math.min(sec,rs),Math.min(15,rs));card.sec=sec}
+  S.timer={k,card,tot:sec*1000,end:Date.now()+sec*1000,pl:null,run:true};
+  S.beep=null;S.arm=false;S.phase=k;
+  beep(880,.12);
+  if(k!=='task')say(T[k].n+'. Скорость '+String(card.sp).replace('.',' и ')+'. Наклон '+card.inc+'. '+durSay(sec)+'.');
+}
+function pause(){const t=S.timer;if(!t)return;if(t.run){t.pl=Math.max(0,t.end-Date.now());t.run=false}else{t.end=Date.now()+t.pl;t.pl=null;t.run=true}}
+function finish(early){
+  const t=S.timer;if(!t)return;
+  const el=tEl(),c=t.card,d=c.sp*el/3600000;
+  S.st.dist+=d;S.st.climb+=d*1000*c.inc/100;S.st.maxInc=Math.max(S.st.maxInc,c.inc);
+  const kk=t.k==='task'?c.k:t.k;
+  log(`${T[kk].n}${c.joker?' (джокер)':''}: ${f1(c.sp)} км/ч, ${c.inc} %, ${clk(el)}${early?', раньше срока':''}`,kk);
+  S.timer=null;S.arm=false;
+  if(!early)beepEnd();
+  if(t.k==='task'){S.used+=el;S.st.work+=el;if(c.k==='sprint')S.st.sprints++;S.last=c.k}
+  if(t.k==='warm'){newRound();say('Разминка окончена. Открывай шкафчик.')}
+  else if(t.k==='cool')done();
+  else if(rem()<=500)endMain();
+  else{newRound();if(!early)say('Время! Открывай шкафчик.')}
+  render();
+}
+function endMain(){
+  S.timer=null;
+  if(S.cfg.wu){log('Общий таймер на нуле!','bonus');startTimer('cool',{k:'walk',sp:r1(Math.max(2,S.cfg.walk-.5)),inc:0,sec:300});say('Побег удался! Теперь заминка, пять минут.')}
+  else done();
+  render();
+}
+function done(){
+  S.phase='done';sleep();
+  const b=getBest();S.best=S.st.dist>b+.005;if(S.best)setBest(S.st.dist);
+  log('Финиш','bonus');say('Финиш! Отличная тренировка.');
+}
+
+/* ---------- картинки ---------- */
+function lockerSVG(d){
+  let v='';for(let i=0;i<5;i++)v+=`<rect x="28" y="${18+i*8}" width="64" height="3.5" rx="1.75"/>`;
+  for(let i=0;i<3;i++)v+=`<rect x="28" y="${160+i*8}" width="64" height="3.5" rx="1.75"/>`;
+  return `<svg viewBox="0 0 120 200" aria-hidden="true"><rect x="1" y="1" width="118" height="198" rx="7" fill="${d.shade}"/><rect x="1" y="1" width="7" height="198" rx="3" fill="rgba(255,255,255,.22)"/><rect x="108" y="1" width="11" height="198" rx="3" fill="rgba(0,0,0,.2)"/><rect x="13" y="10" width="94" height="180" rx="4" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/><g fill="rgba(0,0,0,.38)">${v}</g><rect x="36" y="72" width="48" height="30" rx="5" fill="#fff"/><text x="60" y="95" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="24" fill="#15161a">${d.num}</text><rect x="92" y="108" width="9" height="38" rx="4.5" fill="#dfe2ea"/><rect x="92" y="108" width="4" height="38" rx="2" fill="#fff"/></svg>`;
+}
+function flagSVG(){
+  let q='';for(let r=0;r<5;r++)for(let c=0;c<8;c++)if((r+c)%2===0)q+=`<rect x="${40+c*20}" y="${20+r*20}" width="20" height="20"/>`;
+  return `<svg viewBox="0 0 220 180" aria-hidden="true"><rect x="30" y="12" width="7" height="166" rx="3" fill="var(--ink)"/><rect x="40" y="20" width="160" height="100" fill="#fff" stroke="var(--ink)" stroke-width="3"/><g fill="#15161a">${q}</g><circle cx="33.5" cy="12" r="7" fill="var(--tar)"/></svg>`;
+}
+
+/* ---------- отрисовка ---------- */
+const stage=$('stage'),foot=$('foot'),bar=$('bar');
+const cc=k=>`--cc:${T[k].c};--ct:${T[k].dk?'#15161a':'#fff'}`;
+let lastPh=null;
+function render(){
+  renderStage();renderFoot();live();save();
+  if(S.phase!==lastPh){
+    const was=lastPh;lastPh=S.phase;
+    if(was!==null&&S.phase!=='reveal'){try{window.scrollTo({top:Math.max(0,stage.offsetTop-90),behavior:'smooth'})}catch(e){}}
+    if(S.phase==='reveal')setTimeout(()=>{const c=stage.querySelector('.card');if(c)try{c.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}},1000);
+  }
+}
+function inp(id,label,unit){const v=S.cfg[id];return `<label class="in"><span>${label}</span><span class="iw"><input id="c-${id}" type="text" inputmode="decimal" autocomplete="off" value="${id==='maxInc'?v:f1(v)}"><i>${unit}</i></span></label>`}
+function ro(c){return `<div class="ro"><div><span>Скорость</span><b class="d">${f1(c.sp)}</b><i>км/ч</i></div><div><span>Наклон</span><b class="d">${c.inc}</b><i>%</i></div><div><span>Время</span><b class="d">${clk(c.sec*1000)}</b><i>мин:сек</i></div></div>`}
+function behind(c){const v=c.k==='bonus'?'−'+dur(-c.mod):c.k==='penalty'?'+'+dur(c.mod):c.k==='joker'?'?':f1(c.sp)+' км/ч';return `<b>${T[c.k].n}</b><span>${v}</span>`}
+function renderStage(){
+  const p=S.phase,c=S.cfg;
+  if(p==='setup'){
+    stage.innerHTML=`<section class="setup">
+      <div class="row2">
+        <div><div class="lab">Общее время</div><div class="step"><button class="sq" data-a="t-" aria-label="Меньше на 5 минут">−</button><output class="d">${c.total} мин</output><button class="sq" data-a="t+" aria-label="Больше на 5 минут">+</button></div></div>
+        <div><div class="lab">Шкафчиков в раунде</div><div class="step"><button class="sq" data-a="n-" aria-label="Меньше шкафчиков">−</button><output class="d">${c.doors}</output><button class="sq" data-a="n+" aria-label="Больше шкафчиков">+</button></div></div>
+      </div>
+      <div><div class="lab">Сложность</div><div class="seg">${Object.keys(LV).map(k=>`<button data-a="lv" data-v="${k}" aria-pressed="${c.level===k}">${LV[k]}</button>`).join('')}</div><p class="hint">${LVH[c.level]}</p></div>
+      <div><div class="lab">Мои скорости</div><div class="sp">${inp('walk','Спокойная ходьба','км/ч')}${inp('fast','Быстрая ходьба','км/ч')}${inp('run','Бег','км/ч')}${inp('sprint','Ускорение','км/ч')}${inp('maxInc','Наклон не больше','%')}</div>
+      <p class="hint">Задания строятся от этих скоростей. Когда станет легко, подними их на 0,2–0,5.</p></div>
+      <label class="chk"><input type="checkbox" id="c-wu" ${c.wu?'checked':''}><span>Разминка и заминка по 5 минут (не входят в общее время)</span></label>
+      <label class="chk"><input type="checkbox" id="c-voice" ${c.voice?'checked':''}><span>Голос зачитывает задание: можно не смотреть в телефон</span></label>
+      <label class="chk"><input type="checkbox" id="c-sound" ${c.sound?'checked':''}><span>Сигналы за 3 секунды до смены задания</span></label>
+      <button class="btn pri big" data-a="start">Старт</button>
+      <div><div class="lab">Что бывает в шкафчиках</div><ul class="legend">${['walk','fast','hill','run','sprint','bonus','penalty','joker'].map(k=>`<li><i style="background:${T[k].c}"></i><div><b>${T[k].n}</b><span>${T[k].s}</span></div></li>`).join('')}</ul></div>
+      <p class="hint">Пока выбираешь шкафчик, общий таймер стоит. Два ускорения подряд не выпадают. На iPhone звук не слышен в беззвучном режиме; чтобы экран не гас, на время тренировки поставь автоблокировку на «Никогда».</p>
+    </section>`;
+    return;
+  }
+  if(p==='pick'||p==='reveal'){
+    const rev=p==='reveal',n=S.doors.length,cols=n===4?2:n<=3?n:(n<=6||n===9?3:4);
+    const lk=S.doors.map((d,i)=>{
+      const ch=rev&&i===S.chosen,ot=rev&&i!==S.chosen;
+      return `<div class="lk-col"><button class="lk${ch&&!anim?' open':''}${ot?' dim':''}" data-a="door" data-i="${i}" ${rev?'disabled':''} aria-label="Шкафчик ${d.num}">${ch?`<div class="in-c" style="${cc(d.card.k)}">${behind(d.card)}</div>`:''}<div class="leaf">${lockerSVG(d)}</div></button>${ot?`<div class="peek">${T[d.card.k].n}</div>`:''}</div>`;
+    }).join('');
+    let panel='';
+    if(rev){
+      const k=S.card;
+      if(k.k==='joker')panel=`<div class="card"><div class="ch" style="${cc('joker')}"><span class="d">Джокер</span></div><p>Выбери любое из трёх заданий.</p><div class="jk">${k.opts.map((o,j)=>`<button class="jo${S.jk===j?' on':''}" data-a="jk" data-j="${j}" style="${cc(o.k)}" aria-pressed="${S.jk===j}"><b>${T[o.k].n}</b><span>${f1(o.sp)} км/ч · наклон ${o.inc} % · ${dur(o.sec)}</span></button>`).join('')}</div><button class="btn pri big" data-a="go" ${S.jk==null?'disabled':''}>Поехали</button></div>`;
+      else panel=`<div class="card"><div class="ch" style="${cc(k.k)}"><span class="d">${T[k.k].n}</span>${k.mod?`<span class="d mod">${k.mod<0?'−':'+'}${dur(Math.abs(k.mod))} к общему</span>`:''}</div>${k.mod?`<p>${k.mod<0?'Общий таймер сразу уменьшится. Задание на минуту:':'Общий таймер увеличится. Задание на минуту:'}</p>`:''}${ro(k)}<p class="tip">${T[k.k].tip}</p><button class="btn pri big" data-a="go">Поехали</button></div>`;
+    }
+    stage.innerHTML=`<div class="sh"><h2 class="d">Раунд ${S.round}</h2><p>${rev?'Шкафчик открыт. Выставь скорость и наклон на дорожке и жми «Поехали».':`Выбери шкафчик. Пока выбираешь, иди спокойно ${f1(c.walk)} км/ч.`}</p></div><div class="lockers" style="--c:${cols}">${lk}</div>${panel}`;
+    if(rev&&anim){anim=false;const el=stage.querySelector(`.lk[data-i="${S.chosen}"]`);requestAnimationFrame(()=>requestAnimationFrame(()=>el&&el.classList.add('open')))}
+    return;
+  }
+  if(p==='task'||p==='warm'||p==='cool'){
+    const t=S.timer,cd=t.card,k=p==='task'?cd.k:p;
+    stage.innerHTML=`<div class="con${t.run?'':' paused'}" style="${cc(k)}">
+      <div class="con-top"><span class="d">${T[k].n}${cd.joker?' · джокер':''}</span><span>${p==='task'?'Раунд '+S.round:p==='warm'?'Перед игрой':'После побега'}</span></div>
+      <div class="con-time d" id="t-left" role="timer">${clk(tLeft())}</div>
+      <div class="prog"><div id="t-bar"></div></div>
+      <div class="con-ro"><div><span>Скорость</span><b class="d">${f1(cd.sp)}</b><i>км/ч</i></div><div><span>Наклон</span><b class="d">${cd.inc}</b><i>%</i></div></div>
+    </div>
+    <p class="tip2">${T[k].tip}</p>
+    <div class="btns"><button class="btn" data-a="pause">${t.run?'Пауза':'Продолжить'}</button><button class="btn${S.arm?' warn':''}" data-a="early">${S.arm?'Точно закончить?':p==='task'?'Закончить раньше':'Пропустить'}</button></div>`;
+    return;
+  }
+  if(p==='done'){
+    const s=S.st,b=getBest();
+    const cells=[['Время в работе',clk(s.work)],['Набор высоты',Math.round(s.climb)+' м'],['Раундов',S.round],['Ускорений',s.sprints],['Макс. наклон',s.maxInc+' %'],['Бонусы',s.bonus?'−'+clk(s.bonus*1000):'0'],['Штрафы',s.pen?'+'+clk(s.pen*1000):'0']];
+    stage.innerHTML=`<section class="done">${flagSVG()}<h2 class="d">Побег удался!</h2>
+      <div class="stats"><div class="hero"><span>Дистанция примерно</span><b class="d">${km(s.dist)} км</b></div>${cells.map(x=>`<div><span>${x[0]}</span><b class="d">${x[1]}</b></div>`).join('')}</div>
+      <p class="rec">${S.best?'Новый рекорд дистанции!':'Рекорд дистанции: '+km(b)+' км'}</p>
+      <p class="hint" style="margin:0">Дистанция и набор высоты считаются по выставленной скорости и наклону, поэтому это оценка.</p>
+      <button class="btn pri big" data-a="new">Новая тренировка</button></section>`;
+  }
+}
+function renderFoot(){
+  if(S.phase==='setup'){foot.innerHTML='';return}
+  const open=S.phase==='done'?' open':'';
+  const li=S.log.slice().reverse().map(e=>`<li style="--c:${T[e.k]?T[e.k].c:'var(--line)'}"><time>${hhmm(e.t)}</time>${e.text.replace(/[&<>]/g,'')}</li>`).join('');
+  foot.innerHTML=`<details${open}><summary>Журнал тренировки</summary><ol id="log">${li}</ol></details>${S.phase==='done'?'':`<div class="reset">${rarm?'<span>Сбросить тренировку?</span><button class="btn warn" data-a="reset">Да, сбросить</button><button class="btn" data-a="unreset">Отмена</button>':'<button class="btn" data-a="reset">Сбросить тренировку</button>'}</div>`}`;
+}
+function live(){
+  const g=S.phase!=='setup'&&S.phase!=='done';
+  bar.hidden=!g;
+  const t=S.timer;
+  if(g){
+    const r=Math.max(0,rem()),all=S.budget+S.mod;
+    $('b-left').textContent=clk(r);
+    $('b-dist').textContent=km(S.st.dist+(t?t.card.sp*tEl()/3600000:0));
+    $('b-round').textContent=S.round;
+    $('b-fill').style.width=(all>0?Math.min(100,Math.max(0,(1-r/all)*100)):0)+'%';
+  }
+  if(t){
+    const l=tLeft(),e=$('t-left'),b=$('t-bar');
+    if(e)e.textContent=clk(l);
+    if(b)b.style.width=(100-l/t.tot*100)+'%';
+    document.title=clk(l)+' · '+T[t.k==='task'?t.card.k:t.k].n;
+  }else document.title='Побег с дорожки';
+}
+function tick(){
+  const t=S&&S.timer;
+  if(t&&t.run){
+    const l=tLeft(),s=Math.ceil(l/1000);
+    if(s<=3&&s>0&&S.beep!==s){S.beep=s;beep(660,.09)}
+    if(l<=0){finish(false);return}
+  }
+  if(S)live();
+}
+
+/* ---------- события ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a,c=S.cfg;au();
+  if(a==='t-')c.total=Math.max(10,c.total-5);
+  else if(a==='t+')c.total=Math.min(90,c.total+5);
+  else if(a==='n-')c.doors=Math.max(3,c.doors-1);
+  else if(a==='n+')c.doors=Math.min(9,c.doors+1);
+  else if(a==='lv')c.level=b.dataset.v;
+  else if(a==='start')startGame();
+  else if(a==='door'){choose(+b.dataset.i);return}
+  else if(a==='jk')S.jk=+b.dataset.j;
+  else if(a==='go'){go();wake()}
+  else if(a==='pause')pause();
+  else if(a==='early'){if(S.arm){finish(true);return}S.arm=true}
+  else if(a==='reset'){if(rarm){rarm=false;sleep();try{speechSynthesis.cancel()}catch(x){}S=fresh(S.cfg)}else rarm=true}
+  else if(a==='unreset')rarm=false;
+  else if(a==='new'){rarm=false;S=fresh(S.cfg)}
+  render();
+});
+document.addEventListener('change',e=>{
+  const el=e.target,c=S.cfg;if(!el.id)return;
+  if(el.id==='c-wu')c.wu=el.checked;
+  else if(el.id==='c-voice')c.voice=el.checked;
+  else if(el.id==='c-sound')c.sound=el.checked;
+  else if(el.id.startsWith('c-')){
+    const k=el.id.slice(2),lim=LIM[k];if(!lim)return;
+    let v=parseFloat(String(el.value).replace(',','.'));if(isNaN(v))v=c[k];
+    v=Math.min(lim[1],Math.max(lim[0],k==='maxInc'?Math.round(v):r1(v)));
+    c[k]=v;el.value=k==='maxInc'?v:f1(v);
+  }
+  save();
+});
+
+/* ---------- старт ---------- */
+function boot(data){
+  const l=load();
+  S=(data&&data.phase)?data:(l&&l.phase?l:fresh());
+  S.cfg=Object.assign({},DEF,S.cfg||{});
+  render();
+}
+/* Рисуем сразу, не дожидаясь оболочки просмотра: на iPhone она может не ответить */
+boot(null);
+setInterval(tick,250);
+try{
+  const h=window.claude&&window.claude.hot;
+  if(h){
+    if(h.snapshot)h.snapshot(()=>S);
+    if(h.ready)h.ready(d=>{if(d&&d.phase)boot(d)});
+    else if(h.data&&h.data.phase)boot(h.data);
+  }
+}catch(e){}
+}
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
